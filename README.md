@@ -1,16 +1,138 @@
 # Raft Playground
 
-[Türkçe](#türkçe-çoğunluk)
+A replicated key-value store built on Raft that you can break and rewind in the browser.
 
-A replicated key-value store built on Raft, in TypeScript with no runtime dependencies. The consensus core takes time, network and disk from outside, so the same code runs in the real server, in a deterministic fault simulation and in the [live browser demo](https://osmantugraseker35-lab.github.io/raft-playground/). It includes pre-vote, check-quorum, linearizable reads (ReadIndex), membership changes, leadership transfer, snapshots and exactly-once writes. Each CI run checks 4,000 new random fault schedules for linearizability.
+**[Open in the browser](https://osmantugraseker35-lab.github.io/raft-playground/?lang=en)** · **[Download for Windows](https://github.com/osmantugraseker35-lab/raft-playground/releases/latest/download/raft-playground.exe)**
+
+English · [Türkçe](#türkçe-çoğunluk)
+
+![Raft Playground](docs/screenshot-en.webp)
+
+It is a key-value store spread over several servers. It works as long as more than half of the servers are up and can hear each other, and it loses no acknowledged write. It uses the [Raft](https://raft.github.io/raft.pdf) algorithm for consensus. It is written in TypeScript and needs no package to run. In Turkish the app is called çoğunluk. It includes pre-vote, check-quorum, linearizable reads (ReadIndex), membership changes, leadership transfer, snapshots and exactly-once writes.
+
+In the browser demo a cluster of five servers runs inside the tab. You can shut down the leader, cut links, and watch the logs diverge and join again. Drag the time bar and it rewinds: the cluster is replayed from the same seed, so you can return to any moment and try something else. What you did can be saved and shared as a file.
+
+In a typical partition, two servers are cut off and the old leader among them cannot confirm the writes it took (hatched in the page) because they cannot reach a majority. The other three elect a new leader and commit the same requests in a new term. When the links come back the hatched entries are erased.
 
 ## Download
 
+For Windows: [raft-playground.exe](https://github.com/osmantugraseker35-lab/raft-playground/releases/latest/download/raft-playground.exe). Download and double-click; no installation. It is the same page as the browser demo.
+
+It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for a new version once at each launch.
+
 If you use the old `cogunluk.exe`, it cannot update itself: download `raft-playground.exe` once by hand. Your saved data stays.
 
-[raft-playground.exe](https://github.com/osmantugraseker35-lab/raft-playground/releases/latest/download/raft-playground.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
+## Running
 
-## Türkçe: çoğunluk
+Needs Node 24 or newer. There is no build step; Node runs the TypeScript files directly.
+
+```
+git clone https://github.com/osmantugraseker35-lab/raft-playground
+cd raft-playground
+```
+
+In three separate terminals, writing `7001`, `7002`, `7003` in turn in place of `7001`:
+
+```
+node src/main.ts sunucu --adres 127.0.0.1:7001 --veri veri/7001 --kume 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
+```
+
+In a fourth one, to write (`yaz`), read (`oku`) and see the status (`durum`):
+
+```
+node src/main.ts yaz city Izmir --kume 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
+node src/main.ts oku city --kume 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
+node src/main.ts durum --kume 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
+```
+
+The same things can be done over HTTP. A server that is not the leader redirects to it with 307.
+
+| Request | What it does |
+| --- | --- |
+| `GET /k/<key>` | Reads. Returns the last committed value, never an old one. |
+| `PUT /k/<key>` | Writes the body. With `?beklenen=<value>` only if the value is that, with `?yoksa` only if the key is absent. |
+| `DELETE /k/<key>` | Deletes. |
+| `PUT /uyeler` | Changes the cluster's members, one at a time. |
+| `GET /durum` | The server's role, term and position in the log. |
+
+A write with no answer may still have been applied. A request sent with the `x-istemci` and `x-sira` headers is not applied twice if repeated with the same headers; `src/client.ts` does this itself.
+
+The command line and server messages are in Turkish.
+
+## How it is verified
+
+Bugs in this kind of program show up only when messages are delayed in a certain order and servers crash at a certain moment. So `src/raft` does not use the clock, network or disk itself; they are passed in. The same code runs in the real server, in the page in the browser and in the fault simulation.
+
+In the simulation one seed decides the whole run: 3 or 5 servers, 5 clients, lost, delayed and repeated messages, one-way and two-way partitions, frozen servers, power cut in the middle of a disk write, membership and leader changes. Every run checks:
+
+- There is at most one leader in a term.
+- Every server applies the same entries in the same order.
+- The history the clients see is linearizable: each operation can be placed at a single moment between its start and its answer.
+- When the faults stop, the cluster recovers on its own and every pending request gets an answer.
+
+CI runs 4,000 seeds never tried before each time. A failing seed can be replayed on its own:
+
+```
+npm install
+npm test
+TOHUM_BASI=566 TOHUM=1 node --test test/ariza.test.ts
+```
+
+Two bugs the simulation found while this was written:
+
+- A half-written record header was treated as a "corrupt log", and a server that lost power never started again.
+- A snapshot delayed on the way deleted entries the server had confirmed after it. It was seen in about one of two thousand runs and could have lost data.
+
+The tests themselves were tested too. 12 bugs were planted in the code on purpose, such as not writing the vote to disk, answering before writing to disk, committing an old term's entry early, not asking the majority before reading. The simulation caught nine, the rule tests in `test/raft.test.ts` the other three.
+
+`test/surec.test.ts` works with real processes: while clients write and read, the leader is killed four times and the history goes through the same check.
+
+## Speed
+
+Three processes on the same Windows machine, 100-byte values. Each write is answered after `fdatasync` has finished on at least two servers. Measure again with `node olcum/yazma.ts`.
+
+| Concurrent clients | Writes/s | Median | Reads/s | Median |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 238 | 4.1 ms | 4,230 | 0.2 ms |
+| 16 | 1,466 | 10.8 ms | 11,120 | 1.3 ms |
+| 128 | 6,362 | 19.5 ms | 9,876 | 12.0 ms |
+
+Writes get faster with more clients because those arriving together are gathered into a single disk write.
+
+## The code
+
+| Place | What is in it |
+| --- | --- |
+| `src/raft/` | The algorithm: election, replication, reading, membership change, leader transfer, snapshot |
+| `src/storage.ts` | Append-only log, record checksums, dropping a half write |
+| `src/kv.ts` | The state commands are applied to and client sessions |
+| `src/server.ts` | The server that joins the three, unaware of clock and network |
+| `src/node.ts`, `src/links.ts` | Real clock, HTTP interface, connections between servers |
+| `src/sim/` | Simulation: clock, network, disk, clients, linearizability checker |
+| `src/web/` | The live page |
+
+## Limits
+
+- No authentication or encryption; the servers must stay on a trusted network.
+- All data is held in memory and a snapshot is sent in one message. Not suited to hundreds of megabytes.
+- A value is at most 1 MB and stored as text.
+- Raft does not protect against servers that lie, only against ones that crash, freeze or cannot be reached.
+
+## License
+
+MIT. The font in the page is Barlow Semi Condensed, SIL Open Font License 1.1.
+
+---
+
+# Türkçe: çoğunluk
+
+Tarayıcıda bozup geri sarabildiğin, Raft ile çalışan dağıtık anahtar-değer deposu.
+
+**[Tarayıcıda aç](https://osmantugraseker35-lab.github.io/raft-playground/?lang=tr)** · **[Windows için indir](https://github.com/osmantugraseker35-lab/raft-playground/releases/latest/download/raft-playground.exe)**
+
+[English](#raft-playground) · Türkçe
+
+![Raft Playground, Türkçe arayüz](docs/screenshot-tr.webp)
 
 Birkaç sunucuya yayılmış anahtar-değer deposu. Sunucuların yarısından fazlası ayakta olduğu ve birbirini duyduğu sürece çalışır, yanıtlanmış hiçbir yazmayı kaybetmez. Uzlaşma için [Raft](https://raft.github.io/raft.pdf) algoritmasını kullanır. TypeScript ile yazıldı, çalışırken hiçbir pakete ihtiyacı yok.
 
