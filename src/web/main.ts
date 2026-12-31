@@ -398,7 +398,7 @@ const kept = keeper<Scenario>({
   key: 'cogunluk',
   extension: '.cogunluk.json',
   accept: '.json,application/json',
-  suggest: 'senaryo',
+  suggest: document.documentElement.lang === 'en' ? 'scenario' : 'senaryo',
   current: () => session.saved,
   // Kendiliğinden yazılanlar kaydedilmemiş iş sayılmaz.
   work: ({ actions }) => actions.filter(({ action }) => action.do !== 'write-next'),
