@@ -1,0 +1,24 @@
+{
+  "name": "cogunluk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Raft üzerine kurulu, sunucuları çökse de veri kaybetmeyen anahtar-değer deposu",
+  "type": "module",
+  "license": "MIT",
+  "author": "osmantugraseker35-lab",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/osmantugraseker35-lab/cogunluk.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
