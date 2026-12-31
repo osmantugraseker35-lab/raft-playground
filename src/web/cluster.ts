@@ -2,6 +2,7 @@ import type { Id } from '../raft/messages.ts';
 import type { Reply } from '../server.ts';
 import { Random } from '../sim/random.ts';
 import { World } from '../sim/world.ts';
+import { t } from './metin.ts';
 
 export const NAMES: readonly Id[] = ['A', 'B', 'C', 'D', 'E'];
 
@@ -83,7 +84,7 @@ export class Cluster {
       if (cut) this.world.cuts.delete(name);
       else this.world.cuts.add(name);
     }
-    this.tell(`${a}–${b} hattı ${cut ? 'bağlandı' : 'kesildi'}`);
+    this.tell(t.linkEvent(a, b, cut));
   }
 
   toggleServer(id: Id): void {
@@ -101,7 +102,7 @@ export class Cluster {
     if (!leader) return;
     const few = [leader, this.random.pick(NAMES.filter((id) => id !== leader))];
     this.world.partition([few, NAMES.filter((id) => !few.includes(id))]);
-    this.tell(`${few.join(' ve ')} öbür üçünden koptu`);
+    this.tell(t.isolated(few));
     for (let i = 0; i < 3; i++) {
       this.counter++;
       this.write('xyz'[this.counter % 3]!, String(this.counter), leader);
@@ -114,7 +115,7 @@ export class Cluster {
   }
 
   repair(): void {
-    if (this.world.cuts.size > 0) this.tell('bütün hatlar bağlandı');
+    if (this.world.cuts.size > 0) this.tell(t.healed);
     this.world.heal();
     for (const id of NAMES) this.world.start(id);
   }
@@ -137,13 +138,13 @@ export class Cluster {
     for (const id of NAMES) {
       const { server } = this.world.hosts.get(id)!;
       if (this.alive.has(id) !== (server !== null)) {
-        this.tell(`${id} ${server ? 'açıldı, günlüğünü diskten okudu' : 'kapandı'}`);
+        this.tell(server ? t.cameUp(id) : t.wentDown(id));
         if (server) this.alive.add(id);
         else this.alive.delete(id);
       }
       if (server?.raft.role === 'leader' && server.raft.term > (this.reigns.at(-1)?.term ?? 0)) {
         this.reigns.push({ term: server.raft.term, leader: id });
-        this.tell(`${id} lider seçildi, ${server.raft.term}. dönem`);
+        this.tell(t.elected(id, server.raft.term));
       }
     }
   }

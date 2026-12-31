@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Raft Playground</title>
-    <meta name="description" content="Tarayıcıda çalışan beş sunuculu Raft kümesi. Sunucuları kapat, hatları kes, günlüklerin nasıl aynı kaldığını izle." />
-    <link rel="canonical" href="https://osmantugraseker35-lab.github.io/cogunluk/" />
+    <title data-t="title">Raft Playground</title>
+    <meta name="description" data-t-attr="content:description" content="A five-server Raft cluster running in your browser. Shut servers down, cut links and watch the logs stay the same." />
+    <link rel="canonical" href="https://osmantugraseker35-lab.github.io/raft-playground/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="çoğunluk: Raft kümesi" />
-    <meta property="og:description" content="Tarayıcıda çalışan beş sunuculu Raft kümesi. Sunucuları kapat, hatları kes, günlüklerin nasıl aynı kaldığını izle." />
-    <meta property="og:url" content="https://osmantugraseker35-lab.github.io/cogunluk/" />
-    <meta property="og:image" content="https://raw.githubusercontent.com/osmantugraseker35-lab/cogunluk/main/docs/paylasim.jpg" />
+    <meta property="og:title" content="Raft Playground" />
+    <meta property="og:description" content="A five-server Raft cluster running in your browser. Shut servers down, cut links and watch the logs stay the same." />
+    <meta property="og:url" content="https://osmantugraseker35-lab.github.io/raft-playground/" />
+    <meta property="og:image" content="https://raw.githubusercontent.com/osmantugraseker35-lab/raft-playground/main/docs/paylasim.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -18,172 +18,89 @@
     <meta name="theme-color" content="#131917" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 8h4m6 0h4' stroke='%230f6b5c' stroke-width='2'/%3E%3Cpath d='M5 5h6v6H5z' fill='%230f6b5c'/%3E%3C/svg%3E" />
     <script>try { const t = localStorage.getItem('cogunluk-tema'); if (t === 'koyu' || t === 'acik') document.documentElement.dataset.tema = t; } catch {}</script>
+    <script>try { var k = 'raft-playground:language', q = new URLSearchParams(location.search).get('lang'); if (q === 'tr' || q === 'en') localStorage.setItem(k, q); else q = localStorage.getItem(k); } catch (e) {} if (q === 'tr') { document.documentElement.lang = 'tr'; document.documentElement.classList.add('bekle'); setTimeout(function () { document.documentElement.classList.add('hazir'); }, 3000); }</script>
+    <style>.bekle:not(.hazir) body { visibility: hidden; }</style>
     <link rel="stylesheet" href="/src/web/style.css" />
   </head>
   <body>
     <header>
-      <h1>çoğunluk</h1>
-      <p>Beş sunuculu bir anahtar-değer deposu, bu sekmede çalışıyor. Üç sunucu birbirini duyduğu sürece yazmalar kesinleşir ve kaybolmaz.</p>
-      <button type="button" class="tema" data-anahtar="cogunluk-tema" data-koyu="Koyu tema" data-acik="Açık tema" hidden></button>
-      <a href="https://github.com/osmantugraseker35-lab/cogunluk">Kaynak kodu</a>
+      <h1 data-t="name">Raft Playground</h1>
+      <p data-t="intro">A key-value store on five servers, running in this tab. As long as three servers can hear each other, writes commit and are never lost.</p>
+      <button type="button" class="tema" data-anahtar="cogunluk-tema" data-koyu="Dark theme" data-acik="Light theme" data-t-attr="data-koyu:dark;data-acik:light" hidden></button>
+      <button type="button" class="dil" data-anahtar="raft-playground:language" lang="tr" hidden>Türkçe</button>
+      <a href="https://github.com/osmantugraseker35-lab/raft-playground" data-t="sourceCode">Source code</a>
     </header>
     <main>
-      <noscript>Küme JavaScript ile çalışıyor, bu tarayıcıda kapalı.</noscript>
+      <noscript data-t="noscript">The cluster needs JavaScript, which is off in this browser.</noscript>
       <p id="bozuk" role="alert" hidden></p>
 
       <section class="pano" aria-labelledby="pano-baslik">
-        <h2 id="pano-baslik" class="gizli">Küme</h2>
+        <h2 id="pano-baslik" class="gizli" data-t="cluster">Cluster</h2>
         <div class="saat">
-          <button type="button" id="durdur">Duraklat</button>
-          <button type="button" id="adim" disabled>Sıradaki ileti</button>
-          <label>Hız
+          <button type="button" id="durdur" data-t="pause">Pause</button>
+          <button type="button" id="adim" disabled data-t="nextMessage">Next message</button>
+          <label><span data-t="speed">Speed</span>
             <select id="hiz">
-              <option value="15">çok yavaş</option>
-              <option value="45" selected>yavaş</option>
-              <option value="150">hızlı</option>
-              <option value="1000">gerçek</option>
+              <option value="15" data-t="verySlow">very slow</option>
+              <option value="45" selected data-t="slow">slow</option>
+              <option value="150" data-t="fast">fast</option>
+              <option value="1000" data-t="real">real time</option>
             </select>
           </label>
-          <label class="kayip">Kaybolan ileti <input type="range" id="kayip" min="0" max="50" step="5" value="0" /> <output id="kayip-orani">%0</output></label>
+          <label class="kayip"><span data-t="lostMessages">Lost messages </span> <input type="range" id="kayip" min="0" max="50" step="5" value="0" /> <output id="kayip-orani" data-t="noLoss">0%</output></label>
         </div>
         <div class="sarma">
-          <label>Zaman <input type="range" id="zaman" min="0" max="1" step="1" value="0" /></label>
+          <label><span data-t="time">Time </span> <input type="range" id="zaman" min="0" max="1" step="1" value="0" /></label>
           <output id="an"></output>
-          <div class="dugmeler"><button type="button" id="bastan">Baştan başla</button></div>
+          <div class="dugmeler"><button type="button" id="bastan" data-t="restart">Start over</button></div>
         </div>
-        <p class="ipucu">Sola çekince geri sarar. Geçmişte bir şeyi değiştirirsen oradan sonrası yeniden yaşanır.</p>
+        <p class="ipucu" data-t="rewind">Drag left to rewind. Change something in the past and everything after it happens again.</p>
         <div class="ag" id="ag">
           <svg aria-hidden="true"><g id="hatlar"></g><g id="iletiler"></g></svg>
         </div>
-        <ul class="isaretler" aria-label="İletilerin işaretleri">
-          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><path class="ileti-girdi" d="M-7-5H7V5H-7z" /></svg>girdi taşıyor</li>
-          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><circle class="ileti-nabiz" r="3" /></svg>lider “buradayım” diyor</li>
-          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><circle class="ileti-onay" r="3" /></svg>alındı</li>
-          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><text class="ileti-oy">?</text></svg>oy istiyor</li>
-          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><text class="ileti-oy">✓</text></svg>oy veriyor</li>
+        <ul class="isaretler" data-t-attr="aria-label:marks" aria-label="What the messages mean">
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><path class="ileti-girdi" d="M-7-5H7V5H-7z" /></svg><span data-t="carries">carries entries</span></li>
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><circle class="ileti-nabiz" r="3" /></svg><span data-t="heartbeat">leader says “I’m here”</span></li>
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><circle class="ileti-onay" r="3" /></svg><span data-t="ack">received</span></li>
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><text class="ileti-oy">?</text></svg><span data-t="askVote">asks for a vote</span></li>
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><text class="ileti-oy">✓</text></svg><span data-t="giveVote">votes yes</span></li>
         </ul>
       </section>
 
       <section class="gunlukler" aria-labelledby="gunluk-baslik">
-        <h2 id="gunluk-baslik">Sunucuların günlükleri</h2>
-        <p>Her renk bir dönem, her dönemin tek lideri var. Taralı girdi henüz kesinleşmedi, üstü çizili olan yinelenen istektir ve ikinci kez uygulanmaz.</p>
-        <ol id="donemler" aria-label="Son dönemlerin liderleri"></ol>
+        <h2 id="gunluk-baslik" data-t="logs">Server logs</h2>
+        <p data-t="logsHelp">Each colour is a term, and every term has a single leader. Hatched entries are not committed yet; struck-through ones are repeated requests and are not applied twice.</p>
+        <ol id="donemler" data-t-attr="aria-label:reigns" aria-label="Leaders of recent terms"></ol>
         <div class="serit" id="serit"></div>
         <p id="denetim"></p>
       </section>
 
-      <section class="yan" aria-label="Yaz, boz, izle">
+      <section class="yan" data-t-attr="aria-label:side" aria-label="Write, break, watch">
         <form id="yaz">
-          <h2>Yaz</h2>
+          <h2 data-t="write">Write</h2>
           <div class="alanlar">
-            <label>Anahtar <input name="anahtar" required maxlength="40" value="x" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
-            <label>Değer <input name="deger" required maxlength="40" value="100" autocomplete="off" spellcheck="false" /></label>
-            <button>Yaz</button>
+            <label><span data-t="key">Key </span> <input name="anahtar" required maxlength="40" value="x" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+            <label><span data-t="value">Value </span> <input name="deger" required maxlength="40" value="100" autocomplete="off" spellcheck="false" /></label>
+            <button data-t="write">Write</button>
           </div>
-          <label class="onay"><input type="checkbox" id="kendiliginden" checked /> Kendiliğinden de yazılsın</label>
-          <ol id="istekler" aria-label="Son yazmalar"></ol>
+          <label class="onay"><input type="checkbox" id="kendiliginden" checked /> <span data-t="auto">Also write on its own</span></label>
+          <ol id="istekler" data-t-attr="aria-label:lastWrites" aria-label="Recent writes"></ol>
         </form>
         <div class="denemeler">
-          <h2>Boz</h2>
+          <h2 data-t="breakIt">Break it</h2>
           <ul>
-            <li><button type="button" id="lideri-kapat">Lideri kapat</button><span>Kalanlar yeni lider seçer, renk değişir.</span></li>
-            <li><button type="button" id="azinlik">Lideri azınlıkta bırak</button><span>Eski liderin yazdığı kesinleşmez, hatlar bağlanınca silinir.</span></li>
-            <li><button type="button" id="uc-kapali">Üçünü kapat</button><span>Çoğunluk yok: yazmalar bekler, yanlış yanıt verilmez.</span></li>
-            <li><button type="button" id="duzelt">Hepsini düzelt</button><span>Sunucular açılır, hatlar bağlanır.</span></li>
+            <li><button type="button" id="lideri-kapat" data-t="killLeader">Shut down the leader</button><span data-t="killLeaderWhy">The others elect a new one and the colour changes.</span></li>
+            <li><button type="button" id="azinlik" data-t="minority">Trap the leader in a minority</button><span data-t="minorityWhy">What the old leader writes never commits and is erased when the links come back.</span></li>
+            <li><button type="button" id="uc-kapali" data-t="killThree">Shut down three</button><span data-t="killThreeWhy">No majority: writes wait, no wrong answer is given.</span></li>
+            <li><button type="button" id="duzelt" data-t="repair">Repair everything</button><span data-t="repairWhy">Servers start and links reconnect.</span></li>
           </ul>
         </div>
         <div class="olanlar">
-          <h2>Olanlar</h2>
+          <h2 data-t="events">What happened</h2>
           <ol id="olaylar"></ol>
         </div>
       </section>
     </main>
     <script type="module" src="/src/web/main.ts"></script>
-  <script>
-(() => {
-    const key = 'raft-playground:language';
-    const url = new URL(location.href);
-    const requested = url.searchParams.get('lang');
-    let saved;
-    try { saved = localStorage.getItem(key); } catch {}
-    const lang = (requested === 'en' || requested === 'tr' ? requested : saved) === 'tr' ? 'tr' : 'en';
-    document.documentElement.lang = lang;
-    const labels = {
-  "çoğunluk: Raft kümesi": "Raft Playground",
-  "çoğunluk": "Raft Playground",
-  "Beş sunuculu bir anahtar-değer deposu, bu sekmede çalışıyor. Üç sunucu birbirini duyduğu sürece yazmalar kesinleşir ve kaybolmaz.": "This tab runs a five-node key-value store. Writes can commit while at least three nodes can communicate.",
-  "Kaynak kodu": "Source code",
-  "Küme JavaScript ile çalışıyor, bu tarayıcıda kapalı.": "Enable JavaScript to run the cluster.",
-  "Küme": "Cluster",
-  "Duraklat": "Pause",
-  "Sıradaki ileti": "Next message",
-  "Hız": "Speed",
-  "çok yavaş": "very slow",
-  "yavaş": "slow",
-  "hızlı": "fast",
-  "gerçek": "real time",
-  "Kaybolan ileti": "Packet loss",
-  "Zaman": "Time",
-  "Baştan başla": "Restart",
-  "Sola çekince geri sarar. Geçmişte bir şeyi değiştirirsen oradan sonrası yeniden yaşanır.": "Drag left to rewind. Changing a past event creates a new timeline.",
-  "girdi taşıyor": "log entry",
-  "lider “buradayım” diyor": "leader heartbeat",
-  "alındı": "acknowledgment",
-  "oy istiyor": "vote request",
-  "oy veriyor": "vote",
-  "Sunucuların günlükleri": "Server logs",
-  "Her renk bir dönem, her dönemin tek lideri var. Taralı girdi henüz kesinleşmedi, üstü çizili olan yinelenen istektir ve ikinci kez uygulanmaz.": "Each color marks a term with at most one leader. Striped entries are uncommitted. Crossed-out duplicates are applied only once.",
-  "Yaz": "Write",
-  "Anahtar": "Key",
-  "Değer": "Value",
-  "Kendiliğinden de yazılsın": "Generate writes automatically",
-  "Boz": "Simulate failure",
-  "Lideri kapat": "Stop leader",
-  "Kalanlar yeni lider seçer, renk değişir.": "The remaining nodes elect a leader and the color changes.",
-  "Lideri azınlıkta bırak": "Isolate leader in a minority",
-  "Eski liderin yazdığı kesinleşmez, hatlar bağlanınca silinir.": "The old leader’s uncommitted writes are discarded when the links recover.",
-  "Üçünü kapat": "Stop three nodes",
-  "Çoğunluk yok: yazmalar bekler, yanlış yanıt verilmez.": "Without a majority, writes wait.",
-  "Hepsini düzelt": "Restore all",
-  "Sunucular açılır, hatlar bağlanır.": "Restart nodes and reconnect links.",
-  "Olanlar": "Events",
-  "İletilerin işaretleri": "Message legend",
-  "Son dönemlerin liderleri": "Recent leaders",
-  "Yaz, boz, izle": "Write, disrupt and observe",
-  "Son yazmalar": "Recent writes",
-  "Koyu tema": "Dark theme",
-  "Açık tema": "Light theme"
-};
-    if (lang === 'en') {
-      const translate = value => {
-        const text = value.trim();
-        return Object.hasOwn(labels, text) ? value.replace(text, () => labels[text]) : value;
-      };
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) {
-        const node = walker.currentNode;
-        if (!node.parentElement.closest('script,style,pre,code,textarea,[contenteditable]')) node.data = translate(node.data);
-      }
-      for (const attr of ['aria-label','title','placeholder','data-koyu','data-acik']) {
-        for (const el of document.querySelectorAll('[' + attr + ']')) el.setAttribute(attr, translate(el.getAttribute(attr)));
-      }
-    }
-    const theme = document.querySelector('#tema, button.tema, #theme');
-    if (!theme) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = theme.classList.contains('plain') ? 'plain' : 'language-switch';
-    button.textContent = lang === 'en' ? 'Türkçe' : 'English';
-    button.lang = lang === 'en' ? 'tr' : 'en';
-    button.onclick = () => {
-      const next = button.lang;
-      try { localStorage.setItem(key, next); } catch {}
-      const current = new URL(location.href);
-      current.searchParams.set('lang', next);
-      location.assign(current.href);
-    };
-    theme.before(button);
-  })();
-</script>
-</body>
+  </body>
 </html>

@@ -1,5 +1,6 @@
 import type { Id } from '../raft/messages.ts';
 import { Cluster, NAMES } from './cluster.ts';
+import { t } from './metin.ts';
 
 /** Kümeye dışarıdan yapılanlar. Gerisini tohum belirler. */
 export type Action =
@@ -129,7 +130,7 @@ export function readScenario(text: string): Scenario {
   try {
     value = JSON.parse(text) as Scenario;
   } catch {
-    throw new Error('Bu dosya çoğunluk kaydı değil.');
+    throw new Error(t.notScenario);
   }
   const known = (id: unknown): boolean => NAMES.includes(id as Id);
   const fine = Number.isFinite(value?.seed) && Number.isFinite(value.end) && value.end >= 0 && Array.isArray(value.actions) && value.actions.every(({ at, action }, i, all) => {
@@ -139,6 +140,6 @@ export function readScenario(text: string): Scenario {
     if (action.do === 'loss') return action.percent >= 0 && action.percent <= 100;
     return action.do !== 'write' || (typeof action.key === 'string' && typeof action.value === 'string');
   });
-  if (!fine) throw new Error('Bu dosya çoğunluk kaydı değil ya da bozulmuş.');
+  if (!fine) throw new Error(t.broken);
   return value;
 }

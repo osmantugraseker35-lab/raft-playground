@@ -3,6 +3,8 @@ import { NAMES } from './cluster.ts';
 import { keeper } from './kayitlar.ts';
 import { type Action, readScenario, type Scenario, Session } from './session.ts';
 import './tema.ts';
+import { carry } from './dil.ts';
+import { lang, t } from './metin.ts';
 
 const find = <T extends Element>(selector: string): T => document.querySelector<T>(selector)!;
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] => {
@@ -20,6 +22,8 @@ const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<st
 /** Renkler altıda bir yinelenir. */
 const inkOf = (term: number): string => `var(--donem-${term % 6})`;
 const ROLES = { leader: 'lider', candidate: 'aday', follower: 'izleyen' } as const;
+/** `data-gorev` biçem içindir, ekranda bu yazılar görünür. */
+const SHOWN = { lider: t.leader, aday: t.candidate, izleyen: t.follower, kapalı: t.down };
 const PLACES: Record<Id, [number, number]> = { A: [0.5, 0.13], B: [0.85, 0.4], C: [0.74, 0.85], D: [0.26, 0.85], E: [0.15, 0.4] };
 const PAIRS = NAMES.flatMap((a, i) => NAMES.slice(i + 1).map((b): [Id, Id] => [a, b]));
 const WRITE_EVERY = 70;
@@ -137,15 +141,15 @@ function drawBoard(): void {
     const cut = cluster.isCut(a, b);
     line.classList.toggle('kesik', cut);
     breaker.classList.toggle('acik', cut);
-    breaker.setAttribute('aria-label', `${a}–${b} hattını ${cut ? 'bağla' : 'kes'}`);
-    breaker.title = `${a}–${b} hattını ${cut ? 'bağla' : 'kes'}`;
+    breaker.setAttribute('aria-label', cut ? t.joinLink(a, b) : t.cutLink(a, b));
+    breaker.title = cut ? t.joinLink(a, b) : t.cutLink(a, b);
   }
   for (const { id, plaque, role, term, patience, verb } of plaques) {
     const raft = world.hosts.get(id)!.server?.raft;
     plaque.dataset.gorev = raft ? ROLES[raft.role] : 'kapalı';
-    setText(role, plaque.dataset.gorev);
-    setText(term, raft ? `${raft.term}. dönem` : '');
-    setText(verb, raft ? (document.documentElement.lang === "en" ? "Stop" : 'Kapat') : (document.documentElement.lang === "en" ? "Start" : 'Aç'));
+    setText(role, SHOWN[plaque.dataset.gorev as keyof typeof SHOWN]);
+    setText(term, raft ? t.term(raft.term) : '');
+    setText(verb, raft ? t.shut : t.start);
     patience.style.transform = `scaleX(${raft?.patience ?? 0})`;
     plaque.style.setProperty('--murekkep', raft ? inkOf(raft.term) : 'transparent');
   }
@@ -171,7 +175,7 @@ function noteFirsts(): void {
 }
 
 function read(command: string | undefined, index: number): { text: string; repeated: boolean } {
-  if (command === undefined) return { text: 'lider', repeated: false };
+  if (command === undefined) return { text: t.leader, repeated: false };
   const { client, key, value } = JSON.parse(command) as { client: string; key: string; value: string };
   return { text: `${key}=${value}`, repeated: (firstAt.get(client) ?? index) < index };
 }
@@ -229,7 +233,7 @@ function drawLogs(): void {
       const cell = make('td', repeated ? `${state} yineleme` : state, text);
       if (state !== 'bos') {
         cell.style.setProperty('--murekkep', inkOf(term));
-        cell.title = `${from + i}. girdi, ${term}. dönem${state === 'goruntu' ? ', görüntüye katıldı' : `: ${text}`}${state === 'bekleyen' ? ', kesinleşmedi' : ''}${repeated ? ', yinelenen istek, uygulanmadı' : ''}`;
+        cell.title = t.entry(from + i, term, state, text, repeated === true);
       }
       row.append(cell);
     }
@@ -241,17 +245,16 @@ function drawLogs(): void {
 function drawLists(): void {
   const requests = cluster.requests.slice(-4).reverse().map(({ key, value, tries, started, finished }) => {
     const item = make('li', finished === null ? 'bekliyor' : '');
-    const again = tries > 1 ? `, ${tries} denemede` : '';
     item.append(
       make('span', 'yazilan', `${key}=${value}`),
-      make('span', '', finished === null ? `bekliyor, ${tries}. deneme` : `kesinleşti, ${Math.round(finished - started)} ms${again}`),
+      make('span', '', finished === null ? t.waiting(tries) : t.committed(Math.round(finished - started), tries)),
     );
     return item;
   });
   replaceIfChanged(find('#istekler'), requests);
 
   const reigns = cluster.reigns.slice(-5).map(({ term, leader }) => {
-    const item = make('li', '', `${term}. dönem ${leader}`);
+    const item = make('li', '', t.reign(term, leader));
     item.style.setProperty('--murekkep', inkOf(term));
     return item;
   });
@@ -259,12 +262,12 @@ function drawLists(): void {
 
   const happenings = cluster.happenings.slice(-8).reverse().map(({ at, text }) => {
     const item = make('li');
-    item.append(make('span', 'an', `${(at / 1000).toFixed(2)} sn`), text);
+    item.append(make('span', 'an', `${(at / 1000).toFixed(2)} ${t.seconds}`), text);
     return item;
   });
   replaceIfChanged(find('#olaylar'), happenings);
   const count = Math.max(0, world.applied.length - 1);
-  setText(find('#denetim'), count === 0 ? '' : `Kesinleşen ${count} girdi, uygulandığı her sunucuda aynı sırada çıktı.`);
+  setText(find('#denetim'), count === 0 ? '' : t.checked(count));
 }
 
 function replaceIfChanged(list: Element, items: HTMLElement[]): void {
@@ -273,11 +276,11 @@ function replaceIfChanged(list: Element, items: HTMLElement[]): void {
 }
 
 function drawTime(): void {
-  const seconds = (time: number): string => (time / 1000).toLocaleString('tr', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const seconds = (time: number): string => (time / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   timeline.max = String(Math.max(1, Math.ceil(session.end)));
   if (!dragging) timeline.value = String(Math.round(session.now));
-  setText(find('#an'), session.replaying ? `${seconds(session.now)} / ${seconds(session.end)} sn` : `${seconds(session.now)} sn`);
-  timeline.setAttribute('aria-valuetext', `${seconds(session.now)} saniye`);
+  setText(find('#an'), session.replaying ? `${seconds(session.now)} / ${seconds(session.end)} ${t.seconds}` : `${seconds(session.now)} ${t.seconds}`);
+  timeline.setAttribute('aria-valuetext', t.secondsLong(seconds(session.now)));
 }
 
 function draw(): void {
@@ -315,7 +318,7 @@ function seek(time: number): void {
 function showLoss(): void {
   const percent = Math.round(world.network.loss * 100);
   find<HTMLInputElement>('#kayip').value = String(percent);
-  find('#kayip-orani').textContent = `%${percent}`;
+  find('#kayip-orani').textContent = t.percent(percent);
 }
 
 let sinceWrite = 0;
@@ -346,7 +349,7 @@ function frame(now: number): void {
     requestAnimationFrame(frame);
   } catch (error) {
     const alert = find<HTMLElement>('#bozuk');
-    alert.textContent = `Küme durdu: ${(error as Error).message}. Sayfayı yenileyince baştan başlar.`;
+    alert.textContent = t.stopped((error as Error).message);
     alert.hidden = false;
     throw error;
   }
@@ -356,7 +359,7 @@ const pause = find<HTMLButtonElement>('#durdur');
 const step = find<HTMLButtonElement>('#adim');
 function setRunning(value: boolean): void {
   running = value;
-  pause.textContent = running ? (document.documentElement.lang === "en" ? "Pause" : 'Duraklat') : (document.documentElement.lang === "en" ? "Resume" : 'Sürdür');
+  pause.textContent = running ? t.pause : t.resume;
   step.disabled = running;
 }
 pause.addEventListener('click', () => setRunning(!running));
@@ -398,7 +401,7 @@ const kept = keeper<Scenario>({
   key: 'cogunluk',
   extension: '.cogunluk.json',
   accept: '.json,application/json',
-  suggest: document.documentElement.lang === 'en' ? 'scenario' : 'senaryo',
+  suggest: t.scenario,
   current: () => session.saved,
   // Kendiliğinden yazılanlar kaydedilmemiş iş sayılmaz.
   work: ({ actions }) => actions.filter(({ action }) => action.do !== 'write-next'),
@@ -416,6 +419,14 @@ find('#bastan').addEventListener('click', () => kept.leave(() => {
   kept.forget();
 }));
 kept.forget();
+
+const carried = carry('cogunluk-acik', () => ({ scenario: session.saved, running, speed }));
+if (carried) {
+  start(new Session(carried.scenario));
+  setRunning(carried.running);
+  speed = carried.speed;
+  find<HTMLSelectElement>('#hiz').value = String(speed);
+}
 
 find<HTMLSelectElement>('#hiz').addEventListener('change', (event) => {
   speed = Number((event.target as HTMLSelectElement).value);
