@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>çoğunluk: Raft kümesi</title>
+    <title>Raft Playground</title>
     <meta name="description" content="Tarayıcıda çalışan beş sunuculu Raft kümesi. Sunucuları kapat, hatları kes, günlüklerin nasıl aynı kaldığını izle." />
     <link rel="canonical" href="https://osmantugraseker35-lab.github.io/cogunluk/" />
     <meta property="og:type" content="website" />
@@ -99,5 +99,91 @@
       </section>
     </main>
     <script type="module" src="/src/web/main.ts"></script>
-  </body>
+  <script>
+(() => {
+    const key = 'raft-playground:language';
+    const url = new URL(location.href);
+    const requested = url.searchParams.get('lang');
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    const lang = (requested === 'en' || requested === 'tr' ? requested : saved) === 'tr' ? 'tr' : 'en';
+    document.documentElement.lang = lang;
+    const labels = {
+  "çoğunluk: Raft kümesi": "Raft Playground",
+  "çoğunluk": "Raft Playground",
+  "Beş sunuculu bir anahtar-değer deposu, bu sekmede çalışıyor. Üç sunucu birbirini duyduğu sürece yazmalar kesinleşir ve kaybolmaz.": "This tab runs a five-node key-value store. Writes can commit while at least three nodes can communicate.",
+  "Kaynak kodu": "Source code",
+  "Küme JavaScript ile çalışıyor, bu tarayıcıda kapalı.": "Enable JavaScript to run the cluster.",
+  "Küme": "Cluster",
+  "Duraklat": "Pause",
+  "Sıradaki ileti": "Next message",
+  "Hız": "Speed",
+  "çok yavaş": "very slow",
+  "yavaş": "slow",
+  "hızlı": "fast",
+  "gerçek": "real time",
+  "Kaybolan ileti": "Packet loss",
+  "Zaman": "Time",
+  "Baştan başla": "Restart",
+  "Sola çekince geri sarar. Geçmişte bir şeyi değiştirirsen oradan sonrası yeniden yaşanır.": "Drag left to rewind. Changing a past event creates a new timeline.",
+  "girdi taşıyor": "log entry",
+  "lider “buradayım” diyor": "leader heartbeat",
+  "alındı": "acknowledgment",
+  "oy istiyor": "vote request",
+  "oy veriyor": "vote",
+  "Sunucuların günlükleri": "Server logs",
+  "Her renk bir dönem, her dönemin tek lideri var. Taralı girdi henüz kesinleşmedi, üstü çizili olan yinelenen istektir ve ikinci kez uygulanmaz.": "Each color marks a term with at most one leader. Striped entries are uncommitted. Crossed-out duplicates are applied only once.",
+  "Yaz": "Write",
+  "Anahtar": "Key",
+  "Değer": "Value",
+  "Kendiliğinden de yazılsın": "Generate writes automatically",
+  "Boz": "Simulate failure",
+  "Lideri kapat": "Stop leader",
+  "Kalanlar yeni lider seçer, renk değişir.": "The remaining nodes elect a leader and the color changes.",
+  "Lideri azınlıkta bırak": "Isolate leader in a minority",
+  "Eski liderin yazdığı kesinleşmez, hatlar bağlanınca silinir.": "The old leader’s uncommitted writes are discarded when the links recover.",
+  "Üçünü kapat": "Stop three nodes",
+  "Çoğunluk yok: yazmalar bekler, yanlış yanıt verilmez.": "Without a majority, writes wait.",
+  "Hepsini düzelt": "Restore all",
+  "Sunucular açılır, hatlar bağlanır.": "Restart nodes and reconnect links.",
+  "Olanlar": "Events",
+  "İletilerin işaretleri": "Message legend",
+  "Son dönemlerin liderleri": "Recent leaders",
+  "Yaz, boz, izle": "Write, disrupt and observe",
+  "Son yazmalar": "Recent writes",
+  "Koyu tema": "Dark theme",
+  "Açık tema": "Light theme"
+};
+    if (lang === 'en') {
+      const translate = value => {
+        const text = value.trim();
+        return Object.hasOwn(labels, text) ? value.replace(text, () => labels[text]) : value;
+      };
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement.closest('script,style,pre,code,textarea,[contenteditable]')) node.data = translate(node.data);
+      }
+      for (const attr of ['aria-label','title','placeholder','data-koyu','data-acik']) {
+        for (const el of document.querySelectorAll('[' + attr + ']')) el.setAttribute(attr, translate(el.getAttribute(attr)));
+      }
+    }
+    const theme = document.querySelector('#tema, button.tema, #theme');
+    if (!theme) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = theme.classList.contains('plain') ? 'plain' : 'language-switch';
+    button.textContent = lang === 'en' ? 'Türkçe' : 'English';
+    button.lang = lang === 'en' ? 'tr' : 'en';
+    button.onclick = () => {
+      const next = button.lang;
+      try { localStorage.setItem(key, next); } catch {}
+      const current = new URL(location.href);
+      current.searchParams.set('lang', next);
+      location.assign(current.href);
+    };
+    theme.before(button);
+  })();
+</script>
+</body>
 </html>

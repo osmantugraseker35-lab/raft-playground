@@ -145,7 +145,7 @@ function drawBoard(): void {
     plaque.dataset.gorev = raft ? ROLES[raft.role] : 'kapalı';
     setText(role, plaque.dataset.gorev);
     setText(term, raft ? `${raft.term}. dönem` : '');
-    setText(verb, raft ? 'Kapat' : 'Aç');
+    setText(verb, raft ? (document.documentElement.lang === "en" ? "Stop" : 'Kapat') : (document.documentElement.lang === "en" ? "Start" : 'Aç'));
     patience.style.transform = `scaleX(${raft?.patience ?? 0})`;
     plaque.style.setProperty('--murekkep', raft ? inkOf(raft.term) : 'transparent');
   }
@@ -356,7 +356,7 @@ const pause = find<HTMLButtonElement>('#durdur');
 const step = find<HTMLButtonElement>('#adim');
 function setRunning(value: boolean): void {
   running = value;
-  pause.textContent = running ? 'Duraklat' : 'Sürdür';
+  pause.textContent = running ? (document.documentElement.lang === "en" ? "Pause" : 'Duraklat') : (document.documentElement.lang === "en" ? "Resume" : 'Sürdür');
   step.disabled = running;
 }
 pause.addEventListener('click', () => setRunning(!running));
