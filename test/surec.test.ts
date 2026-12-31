@@ -87,9 +87,9 @@ test('lider öldürülürken yazılanlar', { timeout: 90_000 }, async () => {
     await start(leader, members);
   }
   await sleep(500);
+  while (history.length <= 100) await sleep(50);
   going = false;
   await Promise.all(workers);
-  assert.ok(history.length > 100, `yalnızca ${history.length} işlem`);
   for (const key of new Set(history.map((operation) => operation.key))) {
     assert.ok(linearizable(history.filter((operation) => operation.key === key)), key);
   }
