@@ -2,6 +2,7 @@ import type { Id, Message } from '../raft/messages.ts';
 import { NAMES } from './cluster.ts';
 import { keeper } from './kayitlar.ts';
 import { type Action, readScenario, type Scenario, Session } from './session.ts';
+import './tema.ts';
 
 const find = <T extends Element>(selector: string): T => document.querySelector<T>(selector)!;
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] => {
