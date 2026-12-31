@@ -192,14 +192,18 @@ export class Raft {
     return { index: this.append({ term: this.term, command }), term: this.term };
   }
 
-  /** Üyeler birer birer değişir: ardışık iki kümenin çoğunlukları hep kesişir. */
-  changeMembers(members: Id[]): { index: number; term: number } | null {
-    if (this.role !== 'leader' || this.transferring !== null) return null;
+  canChange(members: Id[]): boolean {
+    if (this.role !== 'leader' || this.transferring !== null) return false;
     const added = members.filter((id) => !this.members.includes(id));
     const removed = this.members.filter((id) => !members.includes(id));
-    if (added.length + removed.length !== 1 || members.length === 0) return null;
+    if (added.length + removed.length !== 1 || members.length === 0) return false;
     // Önceki değişiklik ya da liderin kendi döneminden bir girdi kesinleşmeden yenisi başlarsa çoğunluklar ayrışabilir.
-    if (this.membersIndex > this.commit || this.commit < this.firstOwn) return null;
+    return this.membersIndex <= this.commit && this.commit >= this.firstOwn;
+  }
+
+  /** Üyeler birer birer değişir: ardışık iki kümenin çoğunlukları hep kesişir. */
+  changeMembers(members: Id[]): { index: number; term: number } | null {
+    if (!this.canChange(members)) return null;
     const index = this.append({ term: this.term, members: [...members] });
     this.findMembers();
     return { index, term: this.term };
