@@ -168,6 +168,40 @@ input {
   min-width: 2.6rem;
 }
 
+.sarma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.sarma label {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#zaman {
+  flex: 1;
+  min-width: 0;
+}
+
+#an {
+  min-width: 6rem;
+}
+
+.dugmeler {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ipucu {
+  margin: 0.35rem 0 0;
+  color: var(--soluk);
+}
+
 #durdur {
   min-width: 6.2rem;
 }
@@ -544,6 +578,66 @@ input {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+
+dialog.kayitlar {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1.5px solid var(--cizgi);
+  border-radius: 3px;
+  background: var(--zemin);
+  color: var(--yazi);
+}
+
+.kayitlar :is(h2, p, ul) {
+  margin: 0 0 0.75rem;
+}
+
+.kayitlar h2 {
+  font-size: 1.25rem;
+}
+
+.kayitlar ul {
+  max-height: 50dvh;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.kayitlar li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.kayitlar li > span {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.kayitlar input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-block: 0.25rem 0.75rem;
+  padding: 0.5rem;
+  border: 1.5px solid var(--cizgi);
+  border-radius: 3px;
+  background: var(--levha);
+  color: inherit;
+  font: inherit;
+}
+
+.kayit-dugmeleri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 @media (max-width: 60rem) {

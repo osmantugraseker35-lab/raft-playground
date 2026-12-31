@@ -2,7 +2,7 @@
 
 Birkaç sunucuya yayılmış anahtar-değer deposu. Sunucuların yarısından fazlası ayakta olduğu ve birbirini duyduğu sürece çalışır, yanıtlanmış hiçbir yazmayı kaybetmez. Uzlaşma için [Raft](https://raft.github.io/raft.pdf) algoritmasını kullanır. TypeScript ile yazıldı, çalışırken hiçbir pakete ihtiyacı yok.
 
-**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/cogunluk/)**: beş sunuculu bir küme sekmenin içinde çalışır. Lideri kapatabilir, hatları kesebilir, günlüklerin ayrışıp yeniden birleşmesini izleyebilirsin.
+**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/cogunluk/)**: beş sunuculu bir küme sekmenin içinde çalışır. Lideri kapatabilir, hatları kesebilir, günlüklerin ayrışıp yeniden birleşmesini izleyebilirsin. Zaman çubuğunu çekince geri sarar: küme aynı tohumdan yeniden oynatılır, istediğin ana dönüp başka bir şey deneyebilirsin. Yaptıkların kaydedilip dosya olarak paylaşılabilir.
 
 ![D ve E öbür üçünden kopmuş, yazdıkları kesinleşmemiş](docs/kume.jpg)
 

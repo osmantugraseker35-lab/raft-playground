@@ -1,5 +1,7 @@
 import type { Id, Message } from '../raft/messages.ts';
-import { Cluster, NAMES } from './cluster.ts';
+import { NAMES } from './cluster.ts';
+import { keeper } from './kayitlar.ts';
+import { type Action, readScenario, type Scenario, Session } from './session.ts';
 
 const find = <T extends Element>(selector: string): T => document.querySelector<T>(selector)!;
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] => {
@@ -22,11 +24,15 @@ const PAIRS = NAMES.flatMap((a, i) => NAMES.slice(i + 1).map((b): [Id, Id] => [a
 const WRITE_EVERY = 70;
 const CELL = 52;
 
-const cluster = new Cluster(Date.now() >>> 0);
-const { world } = cluster;
+const seed = (): number => Date.now() >>> 0;
+let session = Session.fresh(seed());
+let { cluster } = session;
+let { world } = cluster;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let running = true;
 let speed = 45;
+const timeline = find<HTMLInputElement>('#zaman');
+let dragging = false;
 
 const board = find<HTMLElement>('#ag');
 let size = { width: 0, height: 0 };
@@ -38,8 +44,7 @@ const links = PAIRS.map(([a, b]) => {
   const breaker = make('button', 'kesici');
   breaker.type = 'button';
   breaker.addEventListener('click', () => {
-    cluster.toggleLink(a, b);
-    draw();
+    act({ do: 'link', a, b });
   });
   board.append(breaker);
   return { a, b, line, breaker };
@@ -54,9 +59,7 @@ const plaques = NAMES.map((id) => {
   const verb = make('span', 'is');
   plaque.append(make('strong', '', id), role, term, patience, verb);
   plaque.addEventListener('click', () => {
-    cluster.toggleServer(id);
-    cluster.run(0);
-    draw();
+    act({ do: 'server', id });
   });
   board.append(plaque);
   return { id, plaque, role, term, patience, verb };
@@ -268,25 +271,65 @@ function replaceIfChanged(list: Element, items: HTMLElement[]): void {
   if (list.innerHTML !== next) list.replaceChildren(...items);
 }
 
+function drawTime(): void {
+  const seconds = (time: number): string => (time / 1000).toLocaleString('tr', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  timeline.max = String(Math.max(1, Math.ceil(session.end)));
+  if (!dragging) timeline.value = String(Math.round(session.now));
+  setText(find('#an'), session.replaying ? `${seconds(session.now)} / ${seconds(session.end)} sn` : `${seconds(session.now)} sn`);
+  timeline.setAttribute('aria-valuetext', `${seconds(session.now)} saniye`);
+}
+
 function draw(): void {
+  drawTime();
   drawBoard();
   drawFlights();
   drawLogs();
   drawLists();
 }
 
+/** Geri sarınca küme baştan kurulur, ona bakan her şey yenilenir. */
+function attach(): void {
+  if (cluster === session.cluster) return;
+  ({ cluster } = session);
+  ({ world } = cluster);
+  firstAt.clear();
+  noted = 1;
+  rows.clear();
+  drawnRows = '';
+}
+
+function act(action: Action): void {
+  session.act(action);
+  showLoss();
+  draw();
+}
+
+function seek(time: number): void {
+  session.seek(time);
+  attach();
+  showLoss();
+  draw();
+}
+
+function showLoss(): void {
+  const percent = Math.round(world.network.loss * 100);
+  find<HTMLInputElement>('#kayip').value = String(percent);
+  find('#kayip-orani').textContent = `%${percent}`;
+}
+
 let sinceWrite = 0;
 
 function advance(time: number): void {
-  if (find<HTMLInputElement>('#kendiliginden').checked) {
+  if (find<HTMLInputElement>('#kendiliginden').checked && !session.replaying) {
     sinceWrite += time;
     const waiting = cluster.requests.filter(({ finished }) => finished === null).length;
     if (sinceWrite >= WRITE_EVERY && waiting < 4) {
       sinceWrite = 0;
-      cluster.writeNext();
+      session.act({ do: 'write-next' });
     }
   }
-  cluster.run(time);
+  session.run(time);
+  showLoss();
 }
 
 let previous = performance.now();
@@ -310,41 +353,82 @@ function frame(now: number): void {
 
 const pause = find<HTMLButtonElement>('#durdur');
 const step = find<HTMLButtonElement>('#adim');
-pause.addEventListener('click', () => {
-  running = !running;
+function setRunning(value: boolean): void {
+  running = value;
   pause.textContent = running ? 'Duraklat' : 'Sürdür';
   step.disabled = running;
-});
+}
+pause.addEventListener('click', () => setRunning(!running));
 step.addEventListener('click', () => {
-  cluster.step();
+  session.step();
+  showLoss();
   draw();
 });
+
+/** Bundan uzun kayıt sürüklerken değil, bırakınca oynatılır. */
+const LONG = 120_000;
+let wanted: number | null = null;
+timeline.addEventListener('input', () => {
+  setRunning(false);
+  dragging = true;
+  if (session.end > LONG) return;
+  // Hızlı sürüklerken her ara değer için baştan oynatılmasın.
+  if (wanted === null) {
+    requestAnimationFrame(() => {
+      seek(wanted!);
+      wanted = null;
+    });
+  }
+  wanted = Number(timeline.value);
+});
+timeline.addEventListener('change', () => {
+  dragging = false;
+  if (session.end > LONG) seek(Number(timeline.value));
+});
+
+function start(next: Session): void {
+  session = next;
+  sinceWrite = 0;
+  attach();
+  showLoss();
+  draw();
+}
+const kept = keeper<Scenario>({
+  key: 'cogunluk',
+  extension: '.cogunluk.json',
+  accept: '.json,application/json',
+  suggest: 'senaryo',
+  current: () => session.saved,
+  // Kendiliğinden yazılanlar kaydedilmemiş iş sayılmaz.
+  work: ({ actions }) => actions.filter(({ action }) => action.do !== 'write-next'),
+  open: (scenario) => {
+    start(new Session(scenario));
+    setRunning(true);
+  },
+  toFile: (scenario) => JSON.stringify(scenario),
+  fromFile: readScenario,
+});
+find('#bastan').after(...kept.buttons);
+find('#bastan').addEventListener('click', () => kept.leave(() => {
+  start(Session.fresh(seed()));
+  setRunning(true);
+  kept.forget();
+}));
+kept.forget();
+
 find<HTMLSelectElement>('#hiz').addEventListener('change', (event) => {
   speed = Number((event.target as HTMLSelectElement).value);
 });
 find<HTMLInputElement>('#kayip').addEventListener('input', (event) => {
   const percent = Number((event.target as HTMLInputElement).value);
-  world.network.loss = percent / 100;
-  find('#kayip-orani').textContent = `%${percent}`;
+  act({ do: 'loss', percent });
 });
 find<HTMLFormElement>('#yaz').addEventListener('submit', (event) => {
   event.preventDefault();
   const form = new FormData(event.target as HTMLFormElement);
-  cluster.write(String(form.get('anahtar')).trim() || 'x', String(form.get('deger')));
-  draw();
+  act({ do: 'write', key: String(form.get('anahtar')).trim() || 'x', value: String(form.get('deger')) });
 });
-const actions: Record<string, () => void> = {
-  'lideri-kapat': () => cluster.crashLeader(),
-  azinlik: () => cluster.isolateLeader(),
-  'uc-kapali': () => cluster.crashThree(),
-  duzelt: () => cluster.repair(),
-};
-for (const [id, action] of Object.entries(actions)) {
-  find(`#${id}`).addEventListener('click', () => {
-    action();
-    cluster.run(0);
-    draw();
-  });
-}
+const actions = { 'lideri-kapat': 'crash-leader', azinlik: 'isolate-leader', 'uc-kapali': 'crash-three', duzelt: 'repair' } as const;
+for (const [id, action] of Object.entries(actions)) find(`#${id}`).addEventListener('click', () => act({ do: action }));
 
 requestAnimationFrame(frame);
