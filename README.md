@@ -2,7 +2,7 @@
 
 Birkaç sunucuya yayılmış anahtar-değer deposu. Sunucuların yarısından fazlası ayakta olduğu ve birbirini duyduğu sürece çalışır, yanıtlanmış hiçbir yazmayı kaybetmez. Uzlaşma için [Raft](https://raft.github.io/raft.pdf) algoritmasını kullanır. TypeScript ile yazıldı, çalışırken hiçbir pakete ihtiyacı yok.
 
-**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/cogunluk/)**: beş sunuculu bir küme sekmenin içinde çalışır. Lideri kapatabilir, hatları kesebilir, günlüklerin ayrışıp yeniden birleşmesini izleyebilirsin. Zaman çubuğunu çekince geri sarar: küme aynı tohumdan yeniden oynatılır, istediğin ana dönüp başka bir şey deneyebilirsin. Yaptıkların kaydedilip dosya olarak paylaşılabilir.
+**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/raft-playground/)**: beş sunuculu bir küme sekmenin içinde çalışır. Lideri kapatabilir, hatları kesebilir, günlüklerin ayrışıp yeniden birleşmesini izleyebilirsin. Zaman çubuğunu çekince geri sarar: küme aynı tohumdan yeniden oynatılır, istediğin ana dönüp başka bir şey deneyebilirsin. Yaptıkların kaydedilip dosya olarak paylaşılabilir.
 
 ![D ve E öbür üçünden kopmuş, yazdıkları kesinleşmemiş](docs/kume.jpg)
 
@@ -10,7 +10,7 @@ Resimde D ile E kopuk kalmış. D eski lider, aldığı dört yazmayı (taralı)
 
 ## İndir
 
-Windows için [cogunluk.exe](https://github.com/osmantugraseker35-lab/cogunluk/releases/latest/download/cogunluk.exe): indirip çift tıkla, kurulum istemez. Deneme sayfasının aynısıdır.
+Windows için [raft-playground.exe](https://github.com/osmantugraseker35-lab/raft-playground/releases/latest/download/raft-playground.exe): indirip çift tıkla, kurulum istemez. Deneme sayfasının aynısıdır.
 
 Exe imzasız olduğu için Windows ilk açılışta uyarır: "Ek bilgi", sonra "Yine de çalıştır". WebView2 ister, Windows 11'de hazır gelir. Her açılışta bir kez yeni sürüm için GitHub'a bakar.
 
@@ -110,11 +110,11 @@ Aynı Windows makinesinde üç süreç, 100 baytlık değerler. Her yazma en az 
 
 ## In English
 
-A replicated key-value store built on Raft, in TypeScript with no runtime dependencies. The consensus core takes time, network and disk from outside, so the same code runs in the real server, in a deterministic fault simulation and in the [live browser demo](https://osmantugraseker35-lab.github.io/cogunluk/). It includes pre-vote, check-quorum, linearizable reads (ReadIndex), membership changes, leadership transfer, snapshots and exactly-once writes. Each CI run checks 4,000 new random fault schedules for linearizability.
+A replicated key-value store built on Raft, in TypeScript with no runtime dependencies. The consensus core takes time, network and disk from outside, so the same code runs in the real server, in a deterministic fault simulation and in the [live browser demo](https://osmantugraseker35-lab.github.io/raft-playground/). It includes pre-vote, check-quorum, linearizable reads (ReadIndex), membership changes, leadership transfer, snapshots and exactly-once writes. Each CI run checks 4,000 new random fault schedules for linearizability.
 
 ### Download
 
-[cogunluk.exe](https://github.com/osmantugraseker35-lab/cogunluk/releases/latest/download/cogunluk.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
+[raft-playground.exe](https://github.com/osmantugraseker35-lab/raft-playground/releases/latest/download/raft-playground.exe) for Windows runs the same page as the browser demo, no installation. It is unsigned, so Windows warns on first launch: "More info", then "Run anyway". It needs WebView2, which Windows 11 includes, and checks GitHub for an update once at each launch.
 
 ## Lisans
 
