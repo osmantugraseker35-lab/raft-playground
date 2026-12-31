@@ -25,6 +25,8 @@ interface Host {
   server: Server | null;
   /** Her açılışta artar; eski açılışın olayları yok sayılır. */
   boot: number;
+  /** Bu ana kadar donuk: süreç yaşıyor ama işlemci alamıyor. */
+  frozenUntil: number;
 }
 
 export interface Flight {
@@ -67,7 +69,7 @@ export class World {
 
   /** Kapalı bir sunucu ekler ve açar. */
   add(id: Id): void {
-    this.hosts.set(id, { disk: new SimDisk(this.random), server: null, boot: 0 });
+    this.hosts.set(id, { disk: new SimDisk(this.random), server: null, boot: 0, frozenUntil: 0 });
     this.start(id);
   }
 
@@ -131,7 +133,7 @@ export class World {
     });
     const tick = (): void => {
       if (host.boot !== boot || !host.server) return;
-      this.act(id, (server) => server.tick());
+      if (host.frozenUntil <= this.now) this.act(id, (server) => server.tick());
       // Hiçbir saat öbürüyle tam aynı hızda değildir.
       this.after((this.options.tickEvery ?? 10) * this.random.between(0.9, 1.1), tick);
     };
@@ -143,14 +145,27 @@ export class World {
     if (!host.server) return;
     host.server = null;
     host.boot++;
+    host.frozenUntil = 0;
     host.disk.cut();
     this.counts.crashes++;
+  }
+
+  /** Sunucuyu dondurur. Uyanınca geçen süreyi bilmez, bekleyen iletileri sırayla işler. */
+  freeze(id: Id, time: number): void {
+    this.hosts.get(id)!.frozenUntil = this.now + time;
   }
 
   /** Sunucuya bir iş yaptırır ve birikenleri işletir. Sunucu kapalıysa ya da iş sırasında kapanırsa `false`. */
   act(id: Id, work: (server: Server) => void): boolean {
     const host = this.hosts.get(id)!;
     if (!host.server) return false;
+    if (host.frozenUntil > this.now) {
+      const { boot } = host;
+      this.after(host.frozenUntil - this.now, () => {
+        if (host.boot === boot) this.act(id, work);
+      });
+      return true;
+    }
     const { server } = host;
     const { role, snapshot } = server.raft;
     const alive = this.guard(id, () => {

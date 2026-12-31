@@ -28,7 +28,7 @@ export function chaos(seed: number, duration = 20_000): Outcome {
   const trouble = (): void => {
     if (world.now >= duration) return;
     const id = random.chance(0.4) ? (world.leader ?? random.pick(all())) : random.pick(all());
-    switch (random.below(9)) {
+    switch (random.below(11)) {
       case 0:
       case 1:
         world.crash(id);
@@ -69,7 +69,13 @@ export function chaos(seed: number, duration = 20_000): Outcome {
         if (grow && !world.hosts.has(spare)) world.add(spare);
         const next = grow ? [...now, spare] : now.filter((name) => name !== random.pick(now));
         world.act(leader, (server) => server.changeMembers(next, () => {}));
+        // Birincisi kesinleşmeden ikinci değişiklik geri çevrilmeli.
+        const third = next.filter((name) => name !== leader).slice(1);
+        if (random.chance(0.5)) world.act(leader, (server) => server.changeMembers([leader, ...third], () => {}));
+        break;
       }
+      default:
+        world.freeze(id, random.between(50, 1500));
     }
     world.after(random.between(50, 1500), trouble);
   };
@@ -81,6 +87,7 @@ export function chaos(seed: number, duration = 20_000): Outcome {
   world.network.loss = 0;
   world.network.delay = [1, 8];
   for (const id of all()) {
+    world.freeze(id, 0);
     world.hosts.get(id)!.disk.cutAfter = Infinity;
     world.start(id);
   }
