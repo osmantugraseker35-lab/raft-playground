@@ -421,7 +421,10 @@ export class Raft {
   private onSnapshot(from: Id, message: Extract<Message, { type: 'snapshot' }>): void {
     this.hear(from);
     const { snapshot, round } = message;
-    if (snapshot.index > this.commit) {
+    if (this.log.termAt(snapshot.index) === snapshot.term) {
+      // Gecikmiş görüntü. Günlük zaten oraya uyuyor; silinirse sonrasında onaylanmış girdiler kaybolur.
+      this.commit = Math.max(this.commit, snapshot.index);
+    } else if (snapshot.index > this.commit) {
       this.log.reset(snapshot);
       this.snapshot = snapshot;
       this.restore = snapshot;
