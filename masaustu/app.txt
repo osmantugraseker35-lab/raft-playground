@@ -1,0 +1,2 @@
+çoğunluk
+../dist
