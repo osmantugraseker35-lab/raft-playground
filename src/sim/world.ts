@@ -37,6 +37,11 @@ export interface Flight {
   arrives: number;
 }
 
+export interface Applied {
+  term: number;
+  command: Command | null;
+}
+
 /** Güvenlik koşullarından biri bozuldu. */
 export class Violation extends Error {}
 
@@ -58,7 +63,7 @@ export class World {
   private order = 0;
   private leaders = new Map<number, Id>();
   /** Her yerde uygulanan ilk komut; öbür sunucular aynısını uygulamalı. */
-  private history: string[] = [];
+  private history: Applied[] = [];
 
   constructor(options: WorldOptions) {
     this.options = options;
@@ -114,6 +119,16 @@ export class World {
       event.run();
     }
     this.now = Math.max(this.now, time);
+  }
+
+  /** Sıradaki olayın zamanı. */
+  get nextAt(): number {
+    return this.queue[0]?.at ?? Infinity;
+  }
+
+  /** Uygulanmış girdiler, sırasıyla. İlk girdinin yeri 1. */
+  get applied(): readonly Applied[] {
+    return this.history;
   }
 
   start(id: Id): void {
@@ -235,10 +250,13 @@ export class World {
   }
 
   private check(id: Id, index: number, term: number, command: Command | null): void {
-    const text = JSON.stringify([term, command]);
     const known = this.history[index];
-    if (known === undefined) this.history[index] = text;
-    else if (known !== text) throw new Violation(`${index}. girdi ${id} üzerinde ${text}, daha önce ${known} uygulanmıştı`);
+    if (known === undefined) {
+      this.history[index] = { term, command };
+      return;
+    }
+    const [now, before] = [JSON.stringify([term, command]), JSON.stringify([known.term, known.command])];
+    if (now !== before) throw new Violation(`${index}. girdi ${id} üzerinde ${now}, daha önce ${before} uygulanmıştı`);
   }
 
   get leader(): Id | null {

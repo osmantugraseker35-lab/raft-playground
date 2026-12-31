@@ -277,6 +277,11 @@ export class Raft {
     return Math.floor(this.members.length / 2) + 1;
   }
 
+  /** Liderden ses gelmezse aday olmasına kalan süre; 1 yeni duydu, 0 aday oluyor. */
+  get patience(): number {
+    return this.role === 'leader' ? 1 : Math.max(0, 1 - this.elapsed / this.timeout);
+  }
+
   private hearsLeader(): boolean {
     return this.role === 'leader' || (this.leader !== null && this.elapsed < this.electionTicks);
   }

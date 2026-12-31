@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>çoğunluk: Raft kümesi</title>
+    <meta name="description" content="Tarayıcıda çalışan beş sunuculu Raft kümesi. Sunucuları kapat, hatları kes, günlüklerin nasıl aynı kaldığını izle." />
+    <meta name="theme-color" content="#dde2d3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131917" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 8h4m6 0h4' stroke='%230f6b5c' stroke-width='2'/%3E%3Cpath d='M5 5h6v6H5z' fill='%230f6b5c'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/web/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>çoğunluk</h1>
+      <p>Beş sunuculu bir anahtar-değer deposu, bu sekmede çalışıyor. Üç sunucu birbirini duyduğu sürece yazmalar kesinleşir ve kaybolmaz.</p>
+      <a href="https://github.com/osmantugraseker35-lab/cogunluk">Kaynak kodu</a>
+    </header>
+    <main>
+      <noscript>Küme JavaScript ile çalışıyor, bu tarayıcıda kapalı.</noscript>
+      <p id="bozuk" role="alert" hidden></p>
+
+      <section class="pano" aria-labelledby="pano-baslik">
+        <h2 id="pano-baslik" class="gizli">Küme</h2>
+        <div class="saat">
+          <button type="button" id="durdur">Duraklat</button>
+          <button type="button" id="adim" disabled>Sıradaki ileti</button>
+          <label>Hız
+            <select id="hiz">
+              <option value="15">çok yavaş</option>
+              <option value="45" selected>yavaş</option>
+              <option value="150">hızlı</option>
+              <option value="1000">gerçek</option>
+            </select>
+          </label>
+          <label class="kayip">Kaybolan ileti <input type="range" id="kayip" min="0" max="50" step="5" value="0" /> <output id="kayip-orani">%0</output></label>
+        </div>
+        <div class="ag" id="ag">
+          <svg aria-hidden="true"><g id="hatlar"></g><g id="iletiler"></g></svg>
+        </div>
+        <ul class="isaretler" aria-label="İletilerin işaretleri">
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><path class="ileti-girdi" d="M-7-5H7V5H-7z" /></svg>girdi taşıyor</li>
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><circle class="ileti-nabiz" r="3" /></svg>lider “buradayım” diyor</li>
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><circle class="ileti-onay" r="3" /></svg>alındı</li>
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><text class="ileti-oy">?</text></svg>oy istiyor</li>
+          <li><svg viewBox="-9 -7 18 14" aria-hidden="true"><text class="ileti-oy">✓</text></svg>oy veriyor</li>
+        </ul>
+      </section>
+
+      <section class="gunlukler" aria-labelledby="gunluk-baslik">
+        <h2 id="gunluk-baslik">Sunucuların günlükleri</h2>
+        <p>Her renk bir dönem, her dönemin tek lideri var. Taralı girdi henüz kesinleşmedi.</p>
+        <ol id="donemler" aria-label="Son dönemlerin liderleri"></ol>
+        <div class="serit" id="serit"></div>
+        <p id="denetim"></p>
+      </section>
+
+      <section class="yan" aria-label="Yaz, boz, izle">
+        <form id="yaz">
+          <h2>Yaz</h2>
+          <div class="alanlar">
+            <label>Anahtar <input name="anahtar" required maxlength="40" value="x" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+            <label>Değer <input name="deger" required maxlength="40" value="100" autocomplete="off" spellcheck="false" /></label>
+            <button>Yaz</button>
+          </div>
+          <label class="onay"><input type="checkbox" id="kendiliginden" checked /> Kendiliğinden de yazılsın</label>
+          <ol id="istekler" aria-label="Son yazmalar"></ol>
+        </form>
+        <div class="denemeler">
+          <h2>Boz</h2>
+          <ul>
+            <li><button type="button" id="lideri-kapat">Lideri kapat</button><span>Kalanlar yeni lider seçer, renk değişir.</span></li>
+            <li><button type="button" id="azinlik">Lideri azınlıkta bırak</button><span>Eski liderin yazdığı kesinleşmez, hatlar bağlanınca silinir.</span></li>
+            <li><button type="button" id="uc-kapali">Üçünü kapat</button><span>Çoğunluk yok: yazmalar bekler, yanlış yanıt verilmez.</span></li>
+            <li><button type="button" id="duzelt">Hepsini düzelt</button><span>Sunucular açılır, hatlar bağlanır.</span></li>
+          </ul>
+        </div>
+        <div class="olanlar">
+          <h2>Olanlar</h2>
+          <ol id="olaylar"></ol>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/web/main.ts"></script>
+  </body>
+</html>

@@ -15,10 +15,17 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "dev": "vite",
+    "build": "vite build"
   },
   "devDependencies": {
+    "@fontsource/barlow-semi-condensed": "^6.0.2",
     "@types/node": "^26.6.12",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "bin": {
+    "cogunluk": "src/main.ts"
   }
 }
