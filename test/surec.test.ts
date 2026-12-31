@@ -47,7 +47,7 @@ async function leaderOf(members: string[]): Promise<string> {
   for (let i = 0; i < 100; i++) {
     for (const member of members) {
       const status = await fetch(`http://${member}/durum`, { signal: AbortSignal.timeout(500) }).then((response) => response.json(), () => null);
-      if (status?.gorev === 'leader') return member;
+      if (status?.gorev === 'lider') return member;
     }
     await sleep(100);
   }

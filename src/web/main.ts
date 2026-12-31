@@ -150,15 +150,27 @@ function drawBoard(): void {
 interface Cell {
   term: number;
   text: string;
+  repeated?: boolean;
   state: 'kesin' | 'bekleyen' | 'goruntu' | 'bos';
 }
 
 const EMPTY: Cell = { term: 0, text: '', state: 'bos' };
-const textOf = (command: string | undefined): string => {
-  if (command === undefined) return 'lider';
-  const { key, value } = JSON.parse(command) as { key: string; value: string };
-  return `${key}=${value}`;
-};
+/** İsteklerin ilk uygulandığı yer. Sonraki kopyalar günlükte durur ama uygulanmaz. */
+const firstAt = new Map<string, number>();
+let noted = 1;
+
+function noteFirsts(): void {
+  for (; noted < world.applied.length; noted++) {
+    const client = world.applied[noted]!.command?.client;
+    if (client !== undefined && !firstAt.has(client)) firstAt.set(client, noted);
+  }
+}
+
+function read(command: string | undefined, index: number): { text: string; repeated: boolean } {
+  if (command === undefined) return { text: 'lider', repeated: false };
+  const { client, key, value } = JSON.parse(command) as { client: string; key: string; value: string };
+  return { text: `${key}=${value}`, repeated: (firstAt.get(client) ?? index) < index };
+}
 
 const rows = new Map<Id, { from: number; cells: Cell[] }>();
 let drawnRows = '';
@@ -166,6 +178,7 @@ let drawnRows = '';
 function drawLogs(): void {
   const strip = find<HTMLElement>('#serit');
   const columns = Math.max(4, Math.floor((strip.clientWidth - 40) / CELL));
+  noteFirsts();
   let last = 0;
   for (const { server } of world.hosts.values()) last = Math.max(last, server?.raft.log.last ?? 0);
   for (const { from, cells } of rows.values()) last = Math.max(last, from + cells.length - 1);
@@ -181,7 +194,7 @@ function drawLogs(): void {
         cells.push({ term: world.applied[index]?.term ?? 0, text: '', state: 'goruntu' });
       } else {
         const entry = raft.log.at(index)!;
-        cells.push({ term: entry.term, text: textOf(entry.command), state: index <= raft.commit ? 'kesin' : 'bekleyen' });
+        cells.push({ term: entry.term, ...read(entry.command, index), state: index <= raft.commit ? 'kesin' : 'bekleyen' });
       }
     }
     rows.set(id, { from, cells });
@@ -208,11 +221,11 @@ function drawLogs(): void {
     name.scope = 'row';
     row.append(name);
     for (let i = 0; i < columns; i++) {
-      const { term, text, state } = cellAt(id, from + i);
-      const cell = make('td', state, text);
+      const { term, text, state, repeated } = cellAt(id, from + i);
+      const cell = make('td', repeated ? `${state} yineleme` : state, text);
       if (state !== 'bos') {
         cell.style.setProperty('--murekkep', inkOf(term));
-        cell.title = `${from + i}. girdi, ${term}. dönem${state === 'goruntu' ? ', görüntüye katıldı' : `: ${text}`}${state === 'bekleyen' ? ', kesinleşmedi' : ''}`;
+        cell.title = `${from + i}. girdi, ${term}. dönem${state === 'goruntu' ? ', görüntüye katıldı' : `: ${text}`}${state === 'bekleyen' ? ', kesinleşmedi' : ''}${repeated ? ', yinelenen istek, uygulanmadı' : ''}`;
       }
       row.append(cell);
     }

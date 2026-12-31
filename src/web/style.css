@@ -502,6 +502,10 @@ input {
   background: repeating-linear-gradient(-45deg, transparent 0 5px, color-mix(in srgb, var(--murekkep) 28%, transparent) 5px 7px);
 }
 
+.serit .yineleme {
+  text-decoration: line-through 1.5px;
+}
+
 .serit .goruntu {
   background: linear-gradient(var(--murekkep), var(--murekkep)) center / 100% 5px no-repeat;
 }

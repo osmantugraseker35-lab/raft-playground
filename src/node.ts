@@ -23,6 +23,7 @@ export interface RunningNode {
 
 const LARGEST_VALUE = 1 << 20;
 const WAIT = 5000;
+const ROLES = { leader: 'lider', candidate: 'aday', follower: 'izleyen' };
 
 class Refused extends Error {
   readonly status: number;
@@ -109,7 +110,7 @@ export async function startNode(options: NodeOptions): Promise<RunningNode> {
     if (url.pathname === '/durum' && request.method === 'GET') {
       const { raft, applied, store } = server;
       return json(response, 200, {
-        ad: id, gorev: raft.role, donem: raft.term, lider: raft.leader, uyeler: raft.members,
+        ad: id, gorev: ROLES[raft.role], donem: raft.term, lider: raft.leader, uyeler: raft.members,
         kesinlesen: raft.commit, uygulanan: applied, gunlugun_sonu: raft.log.last, anahtar_sayisi: store.size,
       });
     }
