@@ -61,3 +61,9 @@ test('geçmişte bir şey yapılınca sonrası silinir', () => {
 test('bozuk dosya açılmaz', () => {
   for (const text of ['', '{}', '{"seed":1,"end":5,"actions":[{"at":9,"action":{"do":"repair"}}]}', '{"seed":1,"end":5,"actions":[{"at":1,"action":{"do":"server","id":"Z"}}]}']) assert.throws(() => readScenario(text), /kaydı değil/);
 });
+
+test('dil değişince küme kaldığı andan sürer', () => {
+  const { session } = play(3);
+  session.seek(session.end / 2);
+  assert.deepEqual(picture(Session.resume(session.saved, session.now)), picture(session));
+});
