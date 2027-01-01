@@ -37,6 +37,13 @@ export class Session {
     return new Session({ seed, end: 0, actions: [] });
   }
 
+  /** Kaydı `at` anına kadar oynatıp oradan sürdürür. */
+  static resume(scenario: Scenario, at: number): Session {
+    const session = new Session(scenario);
+    session.seek(at);
+    return session;
+  }
+
   get now(): number {
     return this.cluster.world.now;
   }

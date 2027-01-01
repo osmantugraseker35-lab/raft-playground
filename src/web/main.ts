@@ -420,9 +420,13 @@ find('#bastan').addEventListener('click', () => kept.leave(() => {
 }));
 kept.forget();
 
-const carried = carry('cogunluk-acik', () => ({ scenario: session.saved, running, speed }));
+const auto = find<HTMLInputElement>('#kendiliginden');
+const fields = ['anahtar', 'deger'].map((name) => find<HTMLInputElement>(`#yaz [name=${name}]`));
+const carried = carry('cogunluk-acik', () => ({ scenario: session.saved, now: session.now, running, speed, auto: auto.checked, fields: fields.map(({ value }) => value) }));
 if (carried) {
-  start(new Session(carried.scenario));
+  auto.checked = carried.auto;
+  fields.forEach((field, i) => (field.value = carried.fields[i]!));
+  start(Session.resume(carried.scenario, carried.now));
   setRunning(carried.running);
   speed = carried.speed;
   find<HTMLSelectElement>('#hiz').value = String(speed);
