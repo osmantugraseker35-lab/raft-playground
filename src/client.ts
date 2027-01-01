@@ -1,4 +1,5 @@
 import type { Result } from './kv.ts';
+import type { Lang } from './lang.ts';
 
 const ATTEMPT = 2000;
 const pause = (time: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, time));
@@ -12,12 +13,14 @@ export class Client {
   private readonly patience: number;
   private readonly name = crypto.randomUUID();
   private target: string;
+  private readonly lang: Lang;
   private seq = 0;
   private last: Promise<unknown> = Promise.resolve();
 
-  /** `patience`: küme yanıt vermezse vazgeçmeden önce beklenecek süre, milisaniye. */
-  constructor(servers: string[], patience = 15_000) {
-    if (servers.length === 0) throw new Error('en az bir sunucu adresi gerekir');
+  /** `patience`: küme yanıt vermezse vazgeçmeden önce beklenecek süre, milisaniye. `lang`: hata yazılarının dili. */
+  constructor(servers: string[], patience = 15_000, lang: Lang = 'en') {
+    if (servers.length === 0) throw new Error(lang === 'tr' ? 'en az bir sunucu adresi gerekir' : 'at least one server address is needed');
+    this.lang = lang;
     this.servers = servers;
     this.patience = patience;
     this.target = servers[Math.floor(Math.random() * servers.length)]!;
@@ -67,7 +70,7 @@ export class Client {
     while (Date.now() < deadline) {
       try {
         const response = await fetch(`http://${this.target}${path}`, {
-          method, headers, redirect: 'manual', signal: AbortSignal.timeout(ATTEMPT), ...(value === undefined ? {} : { body: value }),
+          method, headers: { ...headers, 'accept-language': this.lang }, redirect: 'manual', signal: AbortSignal.timeout(ATTEMPT), ...(value === undefined ? {} : { body: value }),
         });
         const body = (await response.json()) as Record<string, unknown>;
         if (response.status === 307) {
@@ -87,7 +90,7 @@ export class Client {
       if (others.length > 0) this.target = others[Math.floor(Math.random() * others.length)]!;
       await pause(50 + Math.random() * 100);
     }
-    throw new Error(`küme yanıt vermedi (${reason})`);
+    throw new Error(`${this.lang === 'tr' ? 'küme yanıt vermedi' : 'the cluster did not answer'} (${reason})`);
   }
 }
 

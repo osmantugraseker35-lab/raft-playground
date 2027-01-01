@@ -8,7 +8,19 @@ const NAME = /^gunluk-(\d{10})$/;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export class CorruptLog extends Error {}
+export class CorruptLog extends Error {
+  readonly file: string;
+  readonly at: number;
+  /** Kaydın başı mı gövdesi mi bozuk. */
+  readonly header: boolean;
+
+  constructor(file: string, at: number, header: boolean) {
+    super(`${file}: ${at}. bayttaki ${header ? 'kayıt başı' : 'kayıt'} bozuk`);
+    this.file = file;
+    this.at = at;
+    this.header = header;
+  }
+}
 
 function frame(save: Save): Uint8Array {
   const body = encoder.encode(JSON.stringify(save));
@@ -35,14 +47,14 @@ function parse(name: string, bytes: Uint8Array): { saves: Save[]; length: number
     if (view.getUint32(at + 8) !== crc32(header)) {
       // Dosya uzayıp içeriği yazılamadan elektrik giderse yazılmayan yerde sıfırlar kalır.
       if (bytes.subarray(at + HEADER).every((byte) => byte === 0)) break;
-      throw new CorruptLog(`${name}: ${at}. bayttaki kayıt başı bozuk`);
+      throw new CorruptLog(name, at, true);
     }
     const end = at + HEADER + view.getUint32(at);
     if (end > bytes.length) break;
     const body = bytes.subarray(at + HEADER, end);
     if (view.getUint32(at + 4) !== crc32(body)) {
       if (end === bytes.length) break;
-      throw new CorruptLog(`${name}: ${at}. bayttaki kayıt bozuk`);
+      throw new CorruptLog(name, at, false);
     }
     saves.push(JSON.parse(decoder.decode(body)) as Save);
     at = end;

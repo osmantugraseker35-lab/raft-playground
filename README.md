@@ -34,15 +34,15 @@ cd raft-playground
 In three separate terminals, writing `7001`, `7002`, `7003` in turn in place of `7001`:
 
 ```
-node src/main.ts sunucu --adres 127.0.0.1:7001 --veri veri/7001 --kume 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
+node src/main.ts server --address 127.0.0.1:7001 --data veri/7001 --cluster 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
 ```
 
-In a fourth one, to write (`yaz`), read (`oku`) and see the status (`durum`):
+In a fourth one, to `write`, `read` and see the `status`:
 
 ```
-node src/main.ts yaz city Izmir --kume 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
-node src/main.ts oku city --kume 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
-node src/main.ts durum --kume 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
+node src/main.ts write city Izmir --cluster 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
+node src/main.ts read city --cluster 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
+node src/main.ts status --cluster 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003
 ```
 
 The same things can be done over HTTP. A server that is not the leader redirects to it with 307.
@@ -57,7 +57,7 @@ The same things can be done over HTTP. A server that is not the leader redirects
 
 A write with no answer may still have been applied. A request sent with the `x-istemci` and `x-sira` headers is not applied twice if repeated with the same headers; `src/client.ts` does this itself.
 
-The command line and server messages are in Turkish.
+The command line and server messages are in English; `--lang tr` switches them to Turkish. Over HTTP, send `accept-language: tr` for Turkish errors.
 
 ## How it is verified
 
@@ -184,6 +184,8 @@ Aynı işler HTTP ile de yapılır. Lider olmayan sunucu 307 ile lidere yönlend
 | `GET /durum` | Sunucunun görevi, dönemi, günlüğün neresinde olduğu. |
 
 Yanıtı gelmeyen bir yazma uygulanmış da olabilir. `x-istemci` ve `x-sira` başlıklarıyla gönderilen istek aynı başlıklarla yinelenirse ikinci kez uygulanmaz; `src/client.ts` bunu kendisi yapar.
+
+Komut satırı ve sunucu yazıları İngilizcedir, `--lang tr` ile Türkçeye geçer. HTTP'de Türkçe hata için `accept-language: tr` gönderilir.
 
 ## Nasıl doğrulandı
 
